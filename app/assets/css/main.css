@@ -26,3 +26,49 @@
   --breakpoint-4xl: 160rem;
   --breakpoint-5xl: 200rem;
 }
+
+@layer utilities {
+  .scrollbar-sky {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(125 211 252 / 0.7) transparent;
+    scrollbar-gutter: stable;
+  }
+  .scrollbar-sky::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-sky::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-sky::-webkit-scrollbar-thumb {
+    background: rgb(125 211 252 / 0.7);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .scrollbar-sky::-webkit-scrollbar-thumb:hover {
+    background: rgb(56 189 248 / 0.9);
+    background-clip: padding-box;
+  }
+
+  .scrollbar-sky-x {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(125 211 252 / 0.7) transparent;
+  }
+  .scrollbar-sky-x::-webkit-scrollbar {
+    height: 10px;
+  }
+  .scrollbar-sky-x::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-sky-x::-webkit-scrollbar-thumb {
+    background: rgb(125 211 252 / 0.7);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .scrollbar-sky-x::-webkit-scrollbar-thumb:hover {
+    background: rgb(56 189 248 / 0.9);
+    background-clip: padding-box;
+  }
+}

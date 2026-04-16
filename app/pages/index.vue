@@ -468,69 +468,6 @@
               :ui="alertUi"
               class="border border-sky-200 bg-sky-50 text-slate-900"
             />
-            <UCollapsible
-              v-if="openMembersId === selectedProject.id"
-              :open="openMembersId === selectedProject.id"
-              class="cursor-pointer"
-            >
-              <div
-                class="rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 px-4 py-3"
-              >
-                <p
-                  class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-700"
-                >
-                  Участники:
-                </p>
-                <div
-                  v-if="membersLoadingId === selectedProject.id"
-                  class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
-                >
-                  Загрузка участников...
-                </div>
-                <div
-                  v-else-if="membersError[selectedProject.id]"
-                  class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-rose-600"
-                >
-                  {{ membersError[selectedProject.id] }}
-                </div>
-                <div v-else class="h-24 space-y-1 overflow-y-auto pr-1">
-                  <div
-                    v-if="
-                      hasMembersLoaded(selectedProject.id) &&
-                      !membersForProject(selectedProject.id).length
-                    "
-                    class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
-                  >
-                    Пока участников нет.
-                  </div>
-                  <div
-                    v-for="member in membersForProject(selectedProject.id)"
-                    :key="member.id"
-                    class="flex items-center justify-between text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-700"
-                  >
-                    <div class="min-w-0">
-                      <span
-                        class="truncate font-semibold text-slate-900 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
-                      >
-                        {{ member.name }}
-                      </span>
-                      <span
-                        v-if="member.email"
-                        class="truncate text-slate-500 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
-                      >
-                        · {{ member.email }}
-                      </span>
-                    </div>
-                    <UBadge
-                      v-if="member.role === 'OWNER'"
-                      class="rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold uppercase tracking-[0.2em] text-slate-700"
-                    >
-                      Owner
-                    </UBadge>
-                  </div>
-                </div>
-              </div>
-            </UCollapsible>
           </div>
 
           <template #footer>
@@ -554,7 +491,7 @@
                 color="neutral"
                 icon="i-heroicons-user-group"
                 leading
-                @click="toggleMembers(selectedProject.id)"
+                @click="openMembersModal(selectedProject.id)"
               >
                 Список участников
               </UButton>
@@ -590,7 +527,7 @@
 
         <UCard
           v-else-if="selectedProject && isBoardOpen"
-          class="rounded-lg border border-sky-200 bg-white/90 xl:max-h-280 xl:flex xl:flex-col overflow-y-scroll"
+          class="rounded-lg border border-sky-200 bg-white/90 xl:flex xl:flex-col"
           :ui="{
             body: 'flex flex-col xl:flex-1',
             root:
@@ -618,7 +555,7 @@
                 </h2>
               </div>
 
-              <div class="flex flex-wrap items-center gap-3">
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <UBadge
                   class="rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
                 >
@@ -630,6 +567,29 @@
                 >
                   Горящие: {{ boardHotTotal }}
                 </UBadge>
+                <UButton
+                  :class="[baseButtonClass, primaryButtonClass]"
+                  variant="ghost"
+                  color="neutral"
+                  icon="i-heroicons-user-group"
+                  leading
+                  :disabled="!selectedProject?.role"
+                  @click="openMembersModal(selectedProject.id)"
+                >
+                  Участники
+                </UButton>
+                <UButton
+                  :class="[baseButtonClass, primaryButtonClass]"
+                  variant="ghost"
+                  color="neutral"
+                  icon="i-heroicons-plus"
+                  leading
+                  :loading="createLoading"
+                  :disabled="!selectedProject?.role"
+                  @click="openCreateTask()"
+                >
+                  Создать задачу
+                </UButton>
                 <UButton
                   :class="[baseButtonClass, primaryButtonClass]"
                   variant="ghost"
@@ -654,137 +614,6 @@
               class="border border-rose-200 bg-rose-50 text-slate-900"
             />
 
-            <div
-              class="rounded-lg border border-sky-200 bg-sky-50/70 p-3 sm:p-4"
-            >
-              <UAccordion
-                :items="createAccordionItems"
-                type="single"
-                v-model="createAccordionOpen"
-                collapsible
-                :unmount-on-hide="false"
-                class="space-y-3 cursor-pointer"
-              >
-                <template #default>
-                  <div class="flex flex-col gap-1 sm:gap-2">
-                    <p
-                      class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 uppercase tracking-[0.3em] text-slate-600"
-                    >
-                      Новая задача
-                    </p>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3
-                        class="text-[7px] 4xs:text-[8px] 3xs:text-[9px] 2xs:text-[10px] xs:text-[11px] sm:text-sm md:text-md lg:text-md 2xl:text-lg 3xl:text-lg/6 4xl:text-2xl/8 5xl:text-3xl/10 font-semibold text-slate-900"
-                      >
-                        Создание карточки
-                      </h3>
-                      <UBadge
-                        v-if="createLoading"
-                        class="rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
-                      >
-                        Создаем
-                      </UBadge>
-                    </div>
-                  </div>
-                </template>
-
-                <template #create>
-                  <div class="mt-3 flex flex-wrap items-center gap-2">
-                    <UButton
-                      :class="[baseButtonClass, primaryButtonClass]"
-                      variant="ghost"
-                      color="neutral"
-                      icon="i-heroicons-plus"
-                      leading
-                      :loading="createLoading"
-                      :disabled="createLoading || !createForm.title.trim()"
-                      @click="createTask"
-                    >
-                      Создать задачу
-                    </UButton>
-                  </div>
-
-                  <div class="mt-3 flex flex-col gap-3 sm:gap-4 xl:flex-row">
-                    <UFormField label="Название" :ui="fieldUi" class="flex-1">
-                      <UInput
-                        v-model.trim="createForm.title"
-                        placeholder="Название задачи"
-                        :ui="inputUi"
-                      />
-                    </UFormField>
-                    <UFormField label="Описание" :ui="fieldUi" class="flex-1">
-                      <UTextarea
-                        v-model.trim="createForm.description"
-                        placeholder="Описание задачи"
-                        :rows="3"
-                        class="min-h-[96px]"
-                        :ui="textareaUi"
-                      />
-                    </UFormField>
-                  </div>
-
-                  <div
-                    class="mt-3 flex flex-col gap-3 sm:gap-4 sm:flex-row sm:flex-wrap xl:flex-nowrap"
-                  >
-                    <UFormField
-                      label="Исполнитель"
-                      :ui="fieldUi"
-                      class="flex-1 min-w-[180px]"
-                    >
-                      <USelectMenu
-                        :items="assigneeOptions"
-                        :model-value="createForm.assigneeId"
-                        value-key="value"
-                        label-key="label"
-                        placeholder="Без исполнителя"
-                        :ui="selectUi"
-                        @update:model-value="setCreateAssignee"
-                      />
-                    </UFormField>
-                    <UFormField
-                      label="Дедлайн"
-                      :ui="fieldUi"
-                      class="flex-1 min-w-[180px]"
-                    >
-                      <UInput
-                        v-model="createForm.dueDate"
-                        type="date"
-                        :ui="inputUi"
-                      />
-                    </UFormField>
-                    <UFormField
-                      label="Приоритет"
-                      :ui="fieldUi"
-                      class="flex-1 min-w-[180px]"
-                    >
-                      <USelectMenu
-                        :items="priorityOptions"
-                        :model-value="createForm.priority"
-                        value-key="value"
-                        label-key="label"
-                        :ui="selectUi"
-                        @update:model-value="setCreatePriority"
-                      />
-                    </UFormField>
-                    <UFormField
-                      label="Статус"
-                      :ui="fieldUi"
-                      class="flex-1 min-w-[180px]"
-                    >
-                      <USelectMenu
-                        :items="statusOptions"
-                        :model-value="createForm.status"
-                        value-key="value"
-                        label-key="label"
-                        :ui="selectUi"
-                        @update:model-value="setCreateStatus"
-                      />
-                    </UFormField>
-                  </div>
-                </template>
-              </UAccordion>
-            </div>
-
             <div v-if="boardLoading" class="grid gap-4 xl:grid-cols-4">
               <div
                 v-for="item in 4"
@@ -806,31 +635,44 @@
             <div
               v-else
               ref="boardScrollRef"
-              class="flex 2xl:justify-around flex-1 gap-3 overflow-x-scroll pb-2 sm:gap-4"
+              class="scrollbar-sky-x flex 2xl:justify-around flex-1 gap-3 overflow-x-auto pb-4 sm:gap-4 sm:pb-5"
             >
               <div
                 v-for="column in boardColumns"
                 :key="column.id"
-                class="flex min-h-[360px] max-h-[640px] w-64 shrink-0 flex-col overflow-y-scroll rounded-[28px] border border-sky-200 bg-white/80 p-3 sm:min-h-[420px] sm:max-h-[800px] sm:w-72 sm:p-4 md:w-100"
+                class="scrollbar-sky flex h-[calc(100vh-16rem)] min-h-[420px] w-64 shrink-0 flex-col overflow-y-auto rounded-[28px] border border-sky-200 bg-white/80 p-3 sm:h-[calc(100vh-14rem)] sm:w-72 sm:p-4 md:w-100"
                 @dragover.prevent="handleColumnDragOver(column.id, $event)"
                 @drop.prevent="handleDrop(column.id, 'end')"
               >
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <h3
                     class="text-[7px] 4xs:text-[8px] 3xs:text-[9px] 2xs:text-[10px] xs:text-[11px] sm:text-sm md:text-md lg:text-md 2xl:text-lg 3xl:text-lg/6 4xl:text-2xl/8 5xl:text-3xl/10 font-semibold text-slate-900"
                   >
                     {{ column.title }}
                   </h3>
-                  <UBadge
-                    class="rounded-full border border-sky-200 bg-sky-50 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
-                  >
-                    {{ column.tasks.length }}
-                  </UBadge>
+                  <div class="flex items-center gap-1.5">
+                    <UBadge
+                      class="rounded-full border border-sky-200 bg-sky-50 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
+                    >
+                      {{ column.tasks.length }}
+                    </UBadge>
+                    <UButton
+                      variant="ghost"
+                      color="neutral"
+                      icon="i-heroicons-plus"
+                      size="xs"
+                      aria-label="Добавить задачу"
+                      class="h-6 w-6 rounded-full border border-sky-200 bg-white p-0 text-slate-600 shadow-sm hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer transition"
+                      data-no-modal
+                      :disabled="!selectedProject?.role"
+                      @click.stop="openCreateTask(column.id)"
+                    />
+                  </div>
                 </div>
 
                 <TransitionGroup
                   tag="div"
-                  class="mt-3 flex-1 space-y-2 overflow-y-auto pr-1 sm:mt-4 sm:space-y-3"
+                  class="mt-3 flex-1 space-y-2 pr-1 sm:mt-4 sm:space-y-3"
                   :move-class="'task-move'"
                 >
                   <div
@@ -1231,69 +1073,6 @@
                 class="border border-rose-200 bg-rose-50 text-slate-900"
               />
 
-              <UCollapsible
-                v-if="openMembersId === selectedProject.id"
-                :open="openMembersId === selectedProject.id"
-                class="cursor-pointer"
-              >
-                <div
-                  class="rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 px-4 py-3"
-                >
-                  <p
-                    class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-700"
-                  >
-                    Участники:
-                  </p>
-                  <div
-                    v-if="membersLoadingId === selectedProject.id"
-                    class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
-                  >
-                    Загрузка участников...
-                  </div>
-                  <div
-                    v-else-if="membersError[selectedProject.id]"
-                    class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-rose-600"
-                  >
-                    {{ membersError[selectedProject.id] }}
-                  </div>
-                  <div v-else class="h-24 space-y-1 overflow-y-auto pr-1">
-                    <div
-                      v-if="
-                        hasMembersLoaded(selectedProject.id) &&
-                        !membersForProject(selectedProject.id).length
-                      "
-                      class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
-                    >
-                      Пока участников нет.
-                    </div>
-                    <div
-                      v-for="member in membersForProject(selectedProject.id)"
-                      :key="member.id"
-                      class="flex items-center justify-between text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-700"
-                    >
-                      <div class="min-w-0">
-                        <span
-                          class="truncate font-semibold text-slate-900 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
-                        >
-                          {{ member.name }}
-                        </span>
-                        <span
-                          v-if="member.email"
-                          class="truncate text-slate-500 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
-                        >
-                          · {{ member.email }}
-                        </span>
-                      </div>
-                      <UBadge
-                        v-if="member.role === 'OWNER'"
-                        class="rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold uppercase tracking-[0.2em] text-slate-700"
-                      >
-                        Owner
-                      </UBadge>
-                    </div>
-                  </div>
-                </div>
-              </UCollapsible>
             </div>
 
             <template #footer>
@@ -1315,7 +1094,7 @@
                   color="neutral"
                   icon="i-heroicons-user-group"
                   leading
-                  @click="toggleMembers(selectedProject.id)"
+                  @click="openMembersModal(selectedProject.id)"
                 >
                   Список участников
                 </UButton>
@@ -1541,6 +1320,24 @@
         </div>
       </template>
     </UModal>
+    <TaskCreateModal
+      v-model="isCreateTaskOpen"
+      :form="createForm"
+      :assignee-options="assigneeOptions"
+      :priority-options="priorityOptions"
+      :status-options="statusOptions"
+      :loading="createLoading"
+      :error="createError"
+      :project-name="selectedProject?.name"
+      @submit="createTask"
+    />
+    <MembersModal
+      v-model="membersModalOpen"
+      :project-name="membersModalProjectName"
+      :members="membersModalMembers"
+      :loading="membersModalLoading"
+      :error="membersModalErrorMessage"
+    />
     <ConfirmDialog
       v-model="confirmOpen"
       :title="confirmTitle"
@@ -1703,10 +1500,14 @@ const actionLoading = ref(false);
 const actionType = ref<"request" | "leave" | null>(null);
 const confirmAction = ref<ConfirmAction | null>(null);
 const deleteTaskLoadingId = ref<string | null>(null);
-const openMembersId = ref<string | null>(null);
+const membersModalOpen = ref(false);
+const membersModalProjectId = ref<string | null>(null);
 const membersLoadingId = ref<string | null>(null);
 const membersByProject = ref<Record<string, MemberItem[]>>({});
 const membersError = ref<Record<string, string>>({});
+
+const isCreateTaskOpen = ref(false);
+const createError = ref("");
 
 const boardLoading = ref(false);
 const boardError = ref("");
@@ -1742,15 +1543,6 @@ const createForm = reactive({
   status: "TODO" as TaskStatus,
 });
 
-const createAccordionItems = [
-  {
-    label: "Создание карточки",
-    value: "create",
-    slot: "create",
-  },
-];
-const createAccordionOpen = ref<string | undefined>(undefined);
-
 const selectProject = (project: ProjectCard, group: ProjectGroup) => {
   selectedProject.value = project;
   selectedGroup.value = group;
@@ -1760,8 +1552,12 @@ const selectProject = (project: ProjectCard, group: ProjectGroup) => {
   accessError.value = "";
   accessNotice.value = "";
   boardStats.value = null;
-  if (openMembersId.value && openMembersId.value !== project.id) {
-    openMembersId.value = null;
+  if (
+    membersModalProjectId.value &&
+    membersModalProjectId.value !== project.id
+  ) {
+    membersModalOpen.value = false;
+    membersModalProjectId.value = null;
   }
 };
 
@@ -2083,7 +1879,10 @@ const boardHotTotal = computed(() => {
 });
 
 const clearMembersState = (projectId: string) => {
-  if (openMembersId.value === projectId) openMembersId.value = null;
+  if (membersModalProjectId.value === projectId) {
+    membersModalOpen.value = false;
+    membersModalProjectId.value = null;
+  }
   if (membersLoadingId.value === projectId) membersLoadingId.value = null;
 
   const { [projectId]: _removed, ...rest } = membersByProject.value;
@@ -2127,8 +1926,9 @@ const syncSelection = () => {
   selectedProject.value = nextProject;
   selectedGroup.value = nextGroup;
   if (!nextProject) isBoardOpen.value = false;
-  if (!nextProject || openMembersId.value !== nextProject.id) {
-    openMembersId.value = null;
+  if (!nextProject || membersModalProjectId.value !== nextProject.id) {
+    membersModalOpen.value = false;
+    membersModalProjectId.value = null;
   }
 };
 
@@ -2285,15 +2085,44 @@ const loadMembers = async (projectId: string) => {
   }
 };
 
-const toggleMembers = async (projectId: string) => {
-  if (openMembersId.value === projectId) {
-    openMembersId.value = null;
-    return;
-  }
-
-  openMembersId.value = projectId;
+const openMembersModal = async (projectId: string) => {
+  membersModalProjectId.value = projectId;
+  membersModalOpen.value = true;
+  projectModalOpen.value = false;
   await loadMembers(projectId);
 };
+
+const openCreateTask = (status?: TaskStatus) => {
+  if (!selectedProject.value) return;
+  if (status) createForm.status = status;
+  createError.value = "";
+  isCreateTaskOpen.value = true;
+};
+
+const membersModalMembers = computed(() => {
+  const id = membersModalProjectId.value;
+  return id ? membersForProject(id) : [];
+});
+
+const membersModalLoading = computed(() => {
+  const id = membersModalProjectId.value;
+  return id != null && membersLoadingId.value === id;
+});
+
+const membersModalErrorMessage = computed(() => {
+  const id = membersModalProjectId.value;
+  return id ? membersError.value[id] || "" : "";
+});
+
+const membersModalProjectName = computed(() => {
+  const id = membersModalProjectId.value;
+  if (!id) return "";
+  if (selectedProject.value?.id === id) return selectedProject.value.name;
+  const fromMy = myProjects.value.find((item) => item.id === id);
+  if (fromMy) return fromMy.name;
+  const fromOther = otherProjects.value.find((item) => item.id === id);
+  return fromOther?.name ?? "";
+});
 
 const statusLabels: Record<TaskStatus, string> = {
   TODO: "To Do",
@@ -2731,6 +2560,7 @@ const createTask = async () => {
   if (createLoading.value) return;
 
   createLoading.value = true;
+  createError.value = "";
   boardError.value = "";
 
   try {
@@ -2763,30 +2593,13 @@ const createTask = async () => {
     createForm.dueDate = "";
     createForm.priority = "MEDIUM";
     createForm.status = "TODO";
+    isCreateTaskOpen.value = false;
   } catch (err) {
-    boardError.value = getErrorMessage(err, "Не удалось создать задачу.");
+    const message = getErrorMessage(err, "Не удалось создать задачу.");
+    createError.value = message;
+    boardError.value = message;
   } finally {
     createLoading.value = false;
-  }
-};
-
-const setCreateAssignee = (value: unknown) => {
-  if (typeof value === "string") {
-    createForm.assigneeId = value;
-    return;
-  }
-  createForm.assigneeId = NO_ASSIGNEE_VALUE;
-};
-
-const setCreatePriority = (value: unknown) => {
-  if (typeof value === "string") {
-    createForm.priority = value as TaskPriority;
-  }
-};
-
-const setCreateStatus = (value: unknown) => {
-  if (typeof value === "string") {
-    createForm.status = value as TaskStatus;
   }
 };
 
