@@ -2,8 +2,8 @@
   <div>
     <div class="flex flex-col gap-6 xl:flex-row">
       <aside
-        v-if="isSidebarCollapsed"
-        class="hidden xl:flex xl:w-12 xl:shrink-0"
+        class="hidden xl:w-12 xl:shrink-0"
+        :class="{ 'xl:flex': isSidebarCollapsed }"
       >
         <button
           type="button"
@@ -29,8 +29,8 @@
         </button>
       </aside>
       <aside
-        v-else
         class="space-y-4 xl:basis-2/8"
+        :class="{ 'xl:hidden': isSidebarCollapsed }"
       >
         <div v-if="!isBoardOpen" class="xl:hidden">
           <div class="rounded-[28px] border border-sky-200 bg-white/90 p-4">
@@ -457,78 +457,79 @@
                 >
                   Все проекты скрыты. Нажмите «Показать скрытые», чтобы раскрыть их.
                 </div>
-                <div
+                <UButton
                   v-for="project in showHiddenOtherProjects ? otherProjects : visibleOtherProjects"
                   :key="project.id"
-                  class="flex items-stretch gap-2"
+                  variant="ghost"
+                  block
+                  class="h-auto cursor-pointer justify-between rounded-2xl border border-transparent px-3 py-3 text-left transition hover:border-sky-200 hover:bg-sky-50"
+                  :class="[
+                    projectButtonClass(project.id),
+                    isOtherProjectHidden(project.id) ? 'opacity-60' : '',
+                  ]"
+                  @click="selectProject(project, 'other')"
                 >
-                  <UButton
-                    variant="ghost"
-                    block
-                    class="h-auto flex-1 cursor-pointer justify-between rounded-2xl border border-transparent px-3 py-3 text-left transition hover:border-sky-200 hover:bg-sky-50"
-                    :class="[
-                      projectButtonClass(project.id),
-                      isOtherProjectHidden(project.id) ? 'opacity-60' : '',
-                    ]"
-                    @click="selectProject(project, 'other')"
-                  >
-                    <div class="flex-1 min-w-0">
-                      <p
-                        class="truncate text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-900"
-                      >
-                        {{ project.name }}
-                      </p>
-                      <p
-                        class="truncate text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
-                      >
-                        {{ project.description }}
-                      </p>
-                    </div>
-                    <div class="ml-3 flex items-center gap-2">
-                      <UBadge
-                        :title="`Открыть доску · ${project.tasksCount} задач`"
-                        class="cursor-pointer rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
-                        @click.stop="openBoardFromProject(project, 'other')"
-                      >
-                        {{ project.tasksCount }}
-                      </UBadge>
-                      <UBadge
-                        :title="`Горящие задачи: ${project.hotTasksCount}`"
-                        class="cursor-pointer rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
-                        :class="hotBadgeClass(project.hotTasksCount)"
-                        @click.stop="
-                          openBoardFromProject(project, 'other', {
-                            scrollToHot: true,
-                          })
+                  <div class="flex-1 min-w-0">
+                    <p
+                      class="truncate text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-900"
+                    >
+                      {{ project.name }}
+                    </p>
+                    <p
+                      class="truncate text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
+                    >
+                      {{ project.description }}
+                    </p>
+                  </div>
+                  <div class="ml-3 flex items-center gap-2">
+                    <UBadge
+                      :title="`Открыть доску · ${project.tasksCount} задач`"
+                      class="cursor-pointer rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
+                      @click.stop="openBoardFromProject(project, 'other')"
+                    >
+                      {{ project.tasksCount }}
+                    </UBadge>
+                    <UBadge
+                      :title="`Горящие задачи: ${project.hotTasksCount}`"
+                      class="cursor-pointer rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
+                      :class="hotBadgeClass(project.hotTasksCount)"
+                      @click.stop="
+                        openBoardFromProject(project, 'other', {
+                          scrollToHot: true,
+                        })
+                      "
+                    >
+                      🔥 {{ project.hotTasksCount }}
+                    </UBadge>
+                    <span
+                      role="button"
+                      tabindex="0"
+                      :title="
+                        isOtherProjectHidden(project.id)
+                          ? 'Показать проект в списке'
+                          : 'Скрыть проект из списка'
+                      "
+                      :aria-label="
+                        isOtherProjectHidden(project.id)
+                          ? 'Показать проект'
+                          : 'Скрыть проект'
+                      "
+                      class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-white text-slate-600 shadow-sm transition hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer"
+                      @click.stop="toggleOtherProjectVisibility(project.id)"
+                      @keydown.enter.prevent="toggleOtherProjectVisibility(project.id)"
+                      @keydown.space.prevent="toggleOtherProjectVisibility(project.id)"
+                    >
+                      <UIcon
+                        :name="
+                          isOtherProjectHidden(project.id)
+                            ? 'i-heroicons-eye'
+                            : 'i-heroicons-eye-slash'
                         "
-                      >
-                        🔥 {{ project.hotTasksCount }}
-                      </UBadge>
-                    </div>
-                  </UButton>
-                  <UButton
-                    variant="ghost"
-                    color="neutral"
-                    size="xs"
-                    :icon="
-                      isOtherProjectHidden(project.id)
-                        ? 'i-heroicons-eye'
-                        : 'i-heroicons-eye-slash'
-                    "
-                    :title="
-                      isOtherProjectHidden(project.id)
-                        ? 'Показать проект в списке'
-                        : 'Скрыть проект из списка'
-                    "
-                    :aria-label="
-                      isOtherProjectHidden(project.id)
-                        ? 'Показать проект'
-                        : 'Скрыть проект'
-                    "
-                    class="h-8 w-8 shrink-0 self-center rounded-full border border-sky-200 bg-white p-0 text-slate-600 shadow-sm hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer transition"
-                    @click.stop="toggleOtherProjectVisibility(project.id)"
-                  />
-                </div>
+                        class="h-3.5 w-3.5"
+                      />
+                    </span>
+                  </div>
+                </UButton>
               </div>
             </template>
           </UAccordion>
