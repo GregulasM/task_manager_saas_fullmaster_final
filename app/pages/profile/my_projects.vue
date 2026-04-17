@@ -163,6 +163,7 @@
                   square
                   icon="i-heroicons-folder-open"
                   aria-label="Открыть проект"
+                  title="Открыть проект"
                   @click="openProject(project)"
                 />
               </div>

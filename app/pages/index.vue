@@ -1,7 +1,37 @@
 <template>
   <div>
-    <div class="flex flex-col gap-6 xl:flex-row xl:grid-cols-[320px,1fr]">
-      <aside class="space-y-4 xl:basis-2/8">
+    <div class="flex flex-col gap-6 xl:flex-row">
+      <aside
+        v-if="isSidebarCollapsed"
+        class="hidden xl:flex xl:w-12 xl:shrink-0"
+      >
+        <button
+          type="button"
+          title="Развернуть панель проектов"
+          aria-label="Развернуть панель проектов"
+          class="group relative flex h-full min-h-[640px] w-full cursor-pointer flex-col items-center justify-between rounded-[28px] border border-sky-200 bg-white/90 py-4 text-slate-700 shadow-lg shadow-sky-100/70 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700"
+          @click="toggleSidebar"
+        >
+          <UIcon
+            name="i-heroicons-chevron-double-right"
+            class="h-5 w-5 text-sky-500 transition group-hover:text-sky-700"
+          />
+          <span
+            class="rotate-180 select-none text-xs font-semibold uppercase tracking-[0.3em] text-slate-700"
+            style="writing-mode: vertical-rl"
+          >
+            Проекты
+          </span>
+          <UIcon
+            name="i-heroicons-folder"
+            class="h-5 w-5 text-sky-500 transition group-hover:text-sky-700"
+          />
+        </button>
+      </aside>
+      <aside
+        v-else
+        class="space-y-4 xl:basis-2/8"
+      >
         <div v-if="!isBoardOpen" class="xl:hidden">
           <div class="rounded-[28px] border border-sky-200 bg-white/90 p-4">
             <div class="flex items-center justify-between">
@@ -80,6 +110,7 @@
                         <UBadge
                           role="button"
                           tabindex="0"
+                          :title="`Открыть доску · ${project.tasksCount} задач`"
                           class="cursor-pointer rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
                           @click.stop="openBoardFromProject(project, 'my')"
                           @keydown.enter.prevent="
@@ -91,6 +122,7 @@
                         <UBadge
                           role="button"
                           tabindex="0"
+                          :title="`Горящие задачи: ${project.hotTasksCount}`"
                           class="cursor-pointer rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
                           :class="hotBadgeClass(project.hotTasksCount)"
                           @click.stop="
@@ -138,13 +170,48 @@
                   Пока нет других проектов.
                 </div>
                 <div v-else class="mt-3 grid gap-3">
+                  <button
+                    v-if="hiddenOtherProjectsCount > 0"
+                    type="button"
+                    class="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-sky-200 bg-sky-50/60 px-3 py-2 text-slate-700 transition hover:border-sky-300 hover:bg-sky-100"
+                    :title="showHiddenOtherProjects ? 'Скрыть скрытые проекты' : 'Показать скрытые проекты'"
+                    @click="showHiddenOtherProjects = !showHiddenOtherProjects"
+                  >
+                    <span
+                      class="flex items-center gap-2 font-semibold text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
+                    >
+                      <UIcon
+                        :name="
+                          showHiddenOtherProjects
+                            ? 'i-heroicons-eye-slash'
+                            : 'i-heroicons-eye'
+                        "
+                        class="h-4 w-4"
+                      />
+                      {{ showHiddenOtherProjects ? "Скрыть скрытые" : "Показать скрытые" }}
+                    </span>
+                    <UBadge
+                      class="rounded-full border border-sky-200 bg-white font-semibold text-slate-700 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
+                    >
+                      {{ hiddenOtherProjectsCount }}
+                    </UBadge>
+                  </button>
                   <div
-                    v-for="project in otherProjects"
+                    v-if="!visibleOtherProjects.length && !showHiddenOtherProjects"
+                    class="rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 px-4 py-3 text-slate-600 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
+                  >
+                    Все проекты скрыты. Нажмите «Показать скрытые», чтобы раскрыть их.
+                  </div>
+                  <div
+                    v-for="project in showHiddenOtherProjects ? otherProjects : visibleOtherProjects"
                     :key="project.id"
                     role="button"
                     tabindex="0"
                     class="w-full rounded-2xl border border-sky-200/60 bg-white/95 px-4 py-3 text-left shadow-sm transition hover:border-sky-300 hover:bg-sky-50"
-                    :class="projectButtonClass(project.id)"
+                    :class="[
+                      projectButtonClass(project.id),
+                      isOtherProjectHidden(project.id) ? 'opacity-60' : '',
+                    ]"
                     @click="openProjectDetails(project, 'other')"
                     @keydown.enter.prevent="
                       openProjectDetails(project, 'other')
@@ -170,6 +237,7 @@
                         <UBadge
                           role="button"
                           tabindex="0"
+                          :title="`Открыть доску · ${project.tasksCount} задач`"
                           class="cursor-pointer rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
                           @click.stop="openBoardFromProject(project, 'other')"
                           @keydown.enter.prevent="
@@ -181,6 +249,7 @@
                         <UBadge
                           role="button"
                           tabindex="0"
+                          :title="`Горящие задачи: ${project.hotTasksCount}`"
                           class="cursor-pointer rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
                           :class="hotBadgeClass(project.hotTasksCount)"
                           @click.stop="
@@ -196,6 +265,28 @@
                         >
                           🔥 {{ project.hotTasksCount }}
                         </UBadge>
+                        <UButton
+                          variant="ghost"
+                          color="neutral"
+                          size="xs"
+                          :icon="
+                            isOtherProjectHidden(project.id)
+                              ? 'i-heroicons-eye'
+                              : 'i-heroicons-eye-slash'
+                          "
+                          :title="
+                            isOtherProjectHidden(project.id)
+                              ? 'Показать проект в списке'
+                              : 'Скрыть проект из списка'
+                          "
+                          :aria-label="
+                            isOtherProjectHidden(project.id)
+                              ? 'Показать проект'
+                              : 'Скрыть проект'
+                          "
+                          class="h-7 w-7 shrink-0 rounded-full border border-sky-200 bg-white p-0 text-slate-600 shadow-sm hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer transition"
+                          @click.stop="toggleOtherProjectVisibility(project.id)"
+                        />
                       </div>
                     </div>
                   </div>
@@ -218,7 +309,7 @@
           }"
         >
           <template #header>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <div class="space-y-1">
                 <p
                   class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 uppercase tracking-[0.3em] text-slate-600"
@@ -231,12 +322,24 @@
                   Проекты
                 </h2>
               </div>
-              <UBadge
-                v-if="loading"
-                class="rounded-full border border-sky-200 bg-sky-100 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-900"
-              >
-                Загрузка
-              </UBadge>
+              <div class="flex items-center gap-2">
+                <UBadge
+                  v-if="loading"
+                  class="rounded-full border border-sky-200 bg-sky-100 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-900"
+                >
+                  Загрузка
+                </UBadge>
+                <UButton
+                  variant="ghost"
+                  color="neutral"
+                  icon="i-heroicons-chevron-double-left"
+                  size="xs"
+                  aria-label="Свернуть панель"
+                  title="Свернуть панель проектов"
+                  class="h-8 w-8 rounded-full border border-sky-200 bg-white p-0 text-slate-600 shadow-sm hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer transition"
+                  @click="toggleSidebar"
+                />
+              </div>
             </div>
           </template>
 
@@ -322,47 +425,110 @@
                 Пока нет других проектов.
               </div>
               <div v-else class="space-y-2">
-                <UButton
-                  v-for="project in otherProjects"
-                  :key="project.id"
-                  variant="ghost"
-                  block
-                  class="h-auto cursor-pointer justify-between rounded-2xl border border-transparent px-3 py-3 text-left transition hover:border-sky-200 hover:bg-sky-50"
-                  :class="projectButtonClass(project.id)"
-                  @click="selectProject(project, 'other')"
+                <button
+                  v-if="hiddenOtherProjectsCount > 0"
+                  type="button"
+                  class="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-sky-200 bg-sky-50/60 px-3 py-2 text-slate-700 transition hover:border-sky-300 hover:bg-sky-100"
+                  :title="showHiddenOtherProjects ? 'Скрыть скрытые проекты' : 'Показать скрытые проекты'"
+                  @click="showHiddenOtherProjects = !showHiddenOtherProjects"
                 >
-                  <div class="flex-1">
-                    <p
-                      class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-900"
-                    >
-                      {{ project.name }}
-                    </p>
-                    <p
-                      class="text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
-                    >
-                      {{ project.description }}
-                    </p>
-                  </div>
-                  <div class="ml-3 flex items-center gap-2">
-                    <UBadge
-                      class="cursor-pointer rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
-                      @click.stop="openBoardFromProject(project, 'other')"
-                    >
-                      {{ project.tasksCount }}
-                    </UBadge>
-                    <UBadge
-                      class="cursor-pointer rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
-                      :class="hotBadgeClass(project.hotTasksCount)"
-                      @click.stop="
-                        openBoardFromProject(project, 'other', {
-                          scrollToHot: true,
-                        })
+                  <span
+                    class="flex items-center gap-2 font-semibold text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
+                  >
+                    <UIcon
+                      :name="
+                        showHiddenOtherProjects
+                          ? 'i-heroicons-eye-slash'
+                          : 'i-heroicons-eye'
                       "
-                    >
-                      🔥 {{ project.hotTasksCount }}
-                    </UBadge>
-                  </div>
-                </UButton>
+                      class="h-4 w-4"
+                    />
+                    {{ showHiddenOtherProjects ? "Скрыть скрытые" : "Показать скрытые" }}
+                  </span>
+                  <UBadge
+                    class="rounded-full border border-sky-200 bg-white font-semibold text-slate-700 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
+                  >
+                    {{ hiddenOtherProjectsCount }}
+                  </UBadge>
+                </button>
+                <div
+                  v-if="!visibleOtherProjects.length && !showHiddenOtherProjects"
+                  class="rounded-2xl border border-dashed border-sky-200 bg-sky-50/60 px-4 py-3 text-slate-600 text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12"
+                >
+                  Все проекты скрыты. Нажмите «Показать скрытые», чтобы раскрыть их.
+                </div>
+                <div
+                  v-for="project in showHiddenOtherProjects ? otherProjects : visibleOtherProjects"
+                  :key="project.id"
+                  class="flex items-stretch gap-2"
+                >
+                  <UButton
+                    variant="ghost"
+                    block
+                    class="h-auto flex-1 cursor-pointer justify-between rounded-2xl border border-transparent px-3 py-3 text-left transition hover:border-sky-200 hover:bg-sky-50"
+                    :class="[
+                      projectButtonClass(project.id),
+                      isOtherProjectHidden(project.id) ? 'opacity-60' : '',
+                    ]"
+                    @click="selectProject(project, 'other')"
+                  >
+                    <div class="flex-1 min-w-0">
+                      <p
+                        class="truncate text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-900"
+                      >
+                        {{ project.name }}
+                      </p>
+                      <p
+                        class="truncate text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 text-slate-600"
+                      >
+                        {{ project.description }}
+                      </p>
+                    </div>
+                    <div class="ml-3 flex items-center gap-2">
+                      <UBadge
+                        :title="`Открыть доску · ${project.tasksCount} задач`"
+                        class="cursor-pointer rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
+                        @click.stop="openBoardFromProject(project, 'other')"
+                      >
+                        {{ project.tasksCount }}
+                      </UBadge>
+                      <UBadge
+                        :title="`Горящие задачи: ${project.hotTasksCount}`"
+                        class="cursor-pointer rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
+                        :class="hotBadgeClass(project.hotTasksCount)"
+                        @click.stop="
+                          openBoardFromProject(project, 'other', {
+                            scrollToHot: true,
+                          })
+                        "
+                      >
+                        🔥 {{ project.hotTasksCount }}
+                      </UBadge>
+                    </div>
+                  </UButton>
+                  <UButton
+                    variant="ghost"
+                    color="neutral"
+                    size="xs"
+                    :icon="
+                      isOtherProjectHidden(project.id)
+                        ? 'i-heroicons-eye'
+                        : 'i-heroicons-eye-slash'
+                    "
+                    :title="
+                      isOtherProjectHidden(project.id)
+                        ? 'Показать проект в списке'
+                        : 'Скрыть проект из списка'
+                    "
+                    :aria-label="
+                      isOtherProjectHidden(project.id)
+                        ? 'Показать проект'
+                        : 'Скрыть проект'
+                    "
+                    class="h-8 w-8 shrink-0 self-center rounded-full border border-sky-200 bg-white p-0 text-slate-600 shadow-sm hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer transition"
+                    @click.stop="toggleOtherProjectVisibility(project.id)"
+                  />
+                </div>
               </div>
             </template>
           </UAccordion>
@@ -472,7 +638,7 @@
 
           <template #footer>
             <div
-              class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
             >
               <UButton
                 :class="[baseButtonClass, primaryButtonClass]"
@@ -480,6 +646,7 @@
                 color="neutral"
                 icon="i-heroicons-arrow-right-circle"
                 leading
+                block
                 @click="openBoard"
               >
                 Открыть
@@ -491,6 +658,7 @@
                 color="neutral"
                 icon="i-heroicons-user-group"
                 leading
+                block
                 @click="openMembersModal(selectedProject.id)"
               >
                 Список участников
@@ -502,6 +670,7 @@
                 color="neutral"
                 icon="i-heroicons-trash"
                 leading
+                block
                 :loading="isActionLoading('leave')"
                 :disabled="loading || isActionLoading('request')"
                 @click="handleMyAction"
@@ -515,6 +684,7 @@
                 color="neutral"
                 icon="i-heroicons-user-plus"
                 leading
+                block
                 :loading="isActionLoading('request')"
                 :disabled="loading || isActionLoading('leave')"
                 @click="requestAccess"
@@ -555,51 +725,61 @@
                 </h2>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                <UBadge
-                  class="rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
-                >
-                  Задач: {{ boardTasksTotal }}
-                </UBadge>
-                <UBadge
-                  :class="hotBadgeClass(boardHotTotal)"
-                  class="rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
-                >
-                  Горящие: {{ boardHotTotal }}
-                </UBadge>
-                <UButton
-                  :class="[baseButtonClass, primaryButtonClass]"
-                  variant="ghost"
-                  color="neutral"
-                  icon="i-heroicons-user-group"
-                  leading
-                  :disabled="!selectedProject?.role"
-                  @click="openMembersModal(selectedProject.id)"
-                >
-                  Участники
-                </UButton>
-                <UButton
-                  :class="[baseButtonClass, primaryButtonClass]"
-                  variant="ghost"
-                  color="neutral"
-                  icon="i-heroicons-plus"
-                  leading
-                  :loading="createLoading"
-                  :disabled="!selectedProject?.role"
-                  @click="openCreateTask()"
-                >
-                  Создать задачу
-                </UButton>
-                <UButton
-                  :class="[baseButtonClass, primaryButtonClass]"
-                  variant="ghost"
-                  color="neutral"
-                  icon="i-heroicons-arrow-left"
-                  leading
-                  @click="closeBoard"
-                >
-                  Назад
-                </UButton>
+              <div class="flex w-full flex-col gap-3 xl:w-auto xl:flex-row xl:items-center">
+                <div class="flex flex-wrap items-center gap-2">
+                  <UBadge
+                    class="rounded-full border border-sky-200 bg-white text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold text-slate-700"
+                  >
+                    Задач: {{ boardTasksTotal }}
+                  </UBadge>
+                  <UBadge
+                    :class="hotBadgeClass(boardHotTotal)"
+                    class="rounded-full border text-[5px] 4xs:text-[6px] 3xs:text-[7px] 2xs:text-[9px] xs:text-[10px] sm:text-[11px] md:text-xs lg:text-sm 2xl:text-base 3xl:text-lg/8 4xl:text-2xl/10 5xl:text-3xl/12 font-semibold"
+                  >
+                    Горящие: {{ boardHotTotal }}
+                  </UBadge>
+                </div>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3 xl:flex xl:items-center">
+                  <UButton
+                    :class="[baseButtonClass, primaryButtonClass]"
+                    variant="ghost"
+                    color="neutral"
+                    icon="i-heroicons-user-group"
+                    leading
+                    block
+                    title="Открыть список участников проекта"
+                    :disabled="!selectedProject?.role"
+                    @click="openMembersModal(selectedProject.id)"
+                  >
+                    Участники
+                  </UButton>
+                  <UButton
+                    :class="[baseButtonClass, primaryButtonClass]"
+                    variant="ghost"
+                    color="neutral"
+                    icon="i-heroicons-plus"
+                    leading
+                    block
+                    title="Создать новую задачу"
+                    :loading="createLoading"
+                    :disabled="!selectedProject?.role"
+                    @click="openCreateTask()"
+                  >
+                    Создать задачу
+                  </UButton>
+                  <UButton
+                    :class="[baseButtonClass, primaryButtonClass]"
+                    variant="ghost"
+                    color="neutral"
+                    icon="i-heroicons-arrow-left"
+                    leading
+                    block
+                    title="Вернуться к списку проектов"
+                    @click="closeBoard"
+                  >
+                    Назад
+                  </UButton>
+                </div>
               </div>
             </div>
           </template>
@@ -640,7 +820,7 @@
               <div
                 v-for="column in boardColumns"
                 :key="column.id"
-                class="scrollbar-sky flex h-[calc(100vh-16rem)] min-h-[420px] w-64 shrink-0 flex-col overflow-y-auto rounded-[28px] border border-sky-200 bg-white/80 p-3 sm:h-[calc(100vh-14rem)] sm:w-72 sm:p-4 md:w-100"
+                class="scrollbar-sky flex h-[calc(100vh-18rem)] min-h-[360px] w-56 shrink-0 flex-col overflow-y-auto rounded-[28px] border border-sky-200 bg-white/80 p-3 xs:w-60 sm:h-[calc(100vh-14rem)] sm:min-h-[420px] sm:w-72 sm:p-4 md:w-80 lg:w-100"
                 @dragover.prevent="handleColumnDragOver(column.id, $event)"
                 @drop.prevent="handleDrop(column.id, 'end')"
               >
@@ -662,6 +842,7 @@
                       icon="i-heroicons-plus"
                       size="xs"
                       aria-label="Добавить задачу"
+                      :title="`Добавить задачу в «${column.title}»`"
                       class="h-6 w-6 rounded-full border border-sky-200 bg-white p-0 text-slate-600 shadow-sm hover:bg-sky-400 hover:text-white active:bg-sky-500 cursor-pointer transition"
                       data-no-modal
                       :disabled="!selectedProject?.role"
@@ -751,6 +932,8 @@
                           color="neutral"
                           size="xs"
                           icon="i-heroicons-trash"
+                          aria-label="Удалить задачу"
+                          title="Удалить задачу"
                           data-no-modal
                           @click="confirmDeleteTask(task)"
                         />
@@ -906,6 +1089,7 @@
                         color="neutral"
                         icon="i-heroicons-folder-open"
                         aria-label="Открыть карточку"
+                        title="Открыть карточку задачи"
                         class="absolute bottom-2 right-2 h-7 w-7 rounded-full p-0 text-slate-500 transition hover:text-sky-400 hover:bg-white/10 focus:bg-white/10 active:bg-white/10 cursor-pointer"
                         @click.stop="openTaskModal(task)"
                       />
@@ -968,10 +1152,10 @@
       }"
     >
       <template #content>
-        <div class="max-h-[85vh] overflow-y-auto">
+        <div class="scrollbar-sky max-h-[85vh] w-full overflow-y-auto">
           <UCard
             v-if="selectedProject"
-            class="rounded-lg border border-sky-200 bg-white/95"
+            class="w-full rounded-lg border border-sky-200 bg-white/95"
             :ui="{
               body: 'flex flex-col',
               footer: 'mt-4',
@@ -1003,6 +1187,7 @@
                     color="neutral"
                     icon="i-heroicons-x-mark"
                     aria-label="Закрыть"
+                    title="Закрыть"
                     :class="dangerButtonClass"
                     @click="projectModalOpen = false"
                   />
@@ -1076,13 +1261,14 @@
             </div>
 
             <template #footer>
-              <div class="flex w-full flex-col gap-3">
+              <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
                 <UButton
                   :class="[baseButtonClass, primaryButtonClass]"
                   variant="ghost"
                   color="neutral"
                   icon="i-heroicons-arrow-right-circle"
                   leading
+                  block
                   @click="openBoardFromModal"
                 >
                   Открыть
@@ -1094,6 +1280,7 @@
                   color="neutral"
                   icon="i-heroicons-user-group"
                   leading
+                  block
                   @click="openMembersModal(selectedProject.id)"
                 >
                   Список участников
@@ -1105,6 +1292,7 @@
                   color="neutral"
                   icon="i-heroicons-trash"
                   leading
+                  block
                   :loading="isActionLoading('leave')"
                   :disabled="loading || isActionLoading('request')"
                   @click="handleMyAction"
@@ -1118,6 +1306,7 @@
                   color="neutral"
                   icon="i-heroicons-user-plus"
                   leading
+                  block
                   :loading="isActionLoading('request')"
                   :disabled="loading || isActionLoading('leave')"
                   @click="requestAccess"
@@ -1141,10 +1330,10 @@
       }"
     >
       <template #content>
-        <div class="max-h-[85vh] overflow-y-auto">
+        <div class="scrollbar-sky max-h-[85vh] w-full overflow-y-auto">
           <UCard
             v-if="activeTask"
-            class="rounded-lg border border-sky-200 bg-white/95"
+            class="w-full rounded-lg border border-sky-200 bg-white/95"
             :ui="{
               body: 'flex flex-col gap-4',
               footer: 'mt-4',
@@ -1176,6 +1365,7 @@
                     color="neutral"
                     icon="i-heroicons-x-mark"
                     aria-label="Закрыть"
+                    title="Закрыть"
                     :class="dangerButtonClass"
                     @click="closeTaskModal"
                   />
@@ -1458,6 +1648,46 @@ const accessError = ref("");
 const accessNotice = ref("");
 const headerRefreshToken = useState<number>("header-refresh-token", () => 0);
 
+const isSidebarCollapsed = useState<boolean>(
+  "dashboard-sidebar-collapsed",
+  () => false,
+);
+const SIDEBAR_STORAGE_KEY = "dashboard-sidebar-collapsed";
+const HIDDEN_OTHER_PROJECTS_KEY = "dashboard-hidden-other-projects";
+const hiddenOtherProjectIds = ref<Set<string>>(new Set());
+
+const toggleSidebar = () => {
+  isSidebarCollapsed.value = !isSidebarCollapsed.value;
+};
+
+const toggleOtherProjectVisibility = (projectId: string) => {
+  const next = new Set(hiddenOtherProjectIds.value);
+  if (next.has(projectId)) {
+    next.delete(projectId);
+  } else {
+    next.add(projectId);
+  }
+  hiddenOtherProjectIds.value = next;
+};
+
+const isOtherProjectHidden = (projectId: string) =>
+  hiddenOtherProjectIds.value.has(projectId);
+
+const visibleOtherProjects = computed(() =>
+  otherProjects.value.filter(
+    (project) => !hiddenOtherProjectIds.value.has(project.id),
+  ),
+);
+
+const hiddenOtherProjectsCount = computed(
+  () =>
+    otherProjects.value.filter((project) =>
+      hiddenOtherProjectIds.value.has(project.id),
+    ).length,
+);
+
+const showHiddenOtherProjects = ref(false);
+
 const accordionItems = [
   {
     label: "Мои проекты",
@@ -1653,10 +1883,60 @@ onMounted(() => {
   closeProjectModalOnDesktop(mediaQuery.matches);
   mediaQuery.addEventListener("change", handleChange);
 
+  try {
+    const storedCollapsed = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (storedCollapsed !== null) {
+      isSidebarCollapsed.value = storedCollapsed === "1";
+    }
+  } catch {
+    /* ignore localStorage errors */
+  }
+
+  try {
+    const storedHidden = window.localStorage.getItem(
+      HIDDEN_OTHER_PROJECTS_KEY,
+    );
+    if (storedHidden) {
+      const parsed = JSON.parse(storedHidden);
+      if (Array.isArray(parsed)) {
+        hiddenOtherProjectIds.value = new Set(
+          parsed.filter((id): id is string => typeof id === "string"),
+        );
+      }
+    }
+  } catch {
+    /* ignore localStorage errors */
+  }
+
   onBeforeUnmount(() => {
     mediaQuery.removeEventListener("change", handleChange);
   });
 });
+
+watch(isSidebarCollapsed, (value) => {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SIDEBAR_STORAGE_KEY, value ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+});
+
+watch(
+  hiddenOtherProjectIds,
+  (value) => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        HIDDEN_OTHER_PROJECTS_KEY,
+        JSON.stringify(Array.from(value)),
+      );
+    } catch {
+      /* ignore */
+    }
+  },
+  { deep: false },
+);
 
 const openBoardFromProject = (
   project: ProjectCard,
@@ -1741,14 +2021,19 @@ const textareaUi = {
 };
 
 const selectUi = {
-  base: `w-full bg-white/90 border border-sky-200 text-slate-900 focus:border-sky-400 ring-0 ring-transparent focus:ring-0 focus-visible:ring-0 focus-visible:ring-transparent ${bodyTextClass}`,
+  base: `w-full bg-white border border-sky-200 text-slate-900 focus:border-sky-400 ring-0 ring-transparent focus:ring-0 focus-visible:ring-0 focus-visible:ring-transparent ${bodyTextClass}`,
+  content: "rounded-xl border border-sky-200 bg-white shadow-lg text-slate-900",
+  viewport: "p-1.5 scrollbar-sky",
+  item: `px-3 py-2 rounded-md cursor-pointer transition-colors text-slate-700 data-highlighted:bg-sky-400 data-highlighted:text-white hover:bg-sky-400 hover:text-white ${bodyTextClass}`,
+  itemLabel: "truncate",
+  itemDescription: "text-slate-500",
 };
 
 const taskSelectUi = {
-  base: `min-h-[24px] rounded-full border border-sky-200/70 bg-white/95 px-3 py-1 text-slate-700 shadow-sm cursor-pointer ${bodyTextClass}`,
-  content: "rounded-xl border border-sky-200 bg-white/95 shadow-lg",
-  viewport: "p-1.5",
-  item: "px-3 py-2 text-[11px] text-slate-700 rounded-md cursor-pointer transition-colors data-highlighted:bg-sky-400 data-highlighted:text-white hover:bg-sky-400 hover:text-white",
+  base: `min-h-[24px] rounded-full border border-sky-200/70 bg-white px-3 py-1 text-slate-700 shadow-sm cursor-pointer ${bodyTextClass}`,
+  content: "rounded-xl border border-sky-200 bg-white shadow-lg text-slate-900",
+  viewport: "p-1.5 scrollbar-sky",
+  item: `px-3 py-2 rounded-md cursor-pointer transition-colors text-slate-700 data-highlighted:bg-sky-400 data-highlighted:text-white hover:bg-sky-400 hover:text-white ${bodyTextClass}`,
   itemLabel: "truncate",
   itemDescription: "text-slate-500",
 };
@@ -2341,7 +2626,7 @@ const taskCardClass = (task: TaskItem, status: TaskStatus, index: number) => {
   const classes: string[] = [];
 
   if (isDraggingTask(task.id)) {
-    classes.push("opacity-0 pointer-events-none");
+    classes.push("hidden");
   }
 
   if (dragOver.value?.status === status && dragOver.value.index !== "end") {

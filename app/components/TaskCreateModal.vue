@@ -10,9 +10,9 @@
     }"
   >
     <template #content>
-      <div class="max-h-[85vh] overflow-y-auto">
+      <div class="scrollbar-sky max-h-[85vh] w-full overflow-y-auto">
         <UCard
-          class="rounded-lg border border-sky-200 bg-white/95"
+          class="w-full rounded-lg border border-sky-200 bg-white/95"
           :ui="{
             body: 'flex flex-col gap-4',
             footer: 'mt-4',
@@ -122,7 +122,7 @@
 
           <template #footer>
             <div
-              class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end"
+              class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
             >
               <UButton
                 :class="[baseButtonClass, dangerButtonClass]"
@@ -130,6 +130,8 @@
                 color="neutral"
                 icon="i-heroicons-x-mark"
                 leading
+                block
+                title="Отменить создание и закрыть окно"
                 :disabled="loading"
                 @click="close"
               >
@@ -141,6 +143,8 @@
                 color="neutral"
                 icon="i-heroicons-plus"
                 leading
+                block
+                title="Создать задачу"
                 :loading="loading"
                 :disabled="loading || !form.title?.trim()"
                 @click="submit"
@@ -247,7 +251,12 @@ const textareaUi = {
 };
 
 const selectUi = {
-  base: `w-full bg-white/90 border border-sky-200 text-slate-900 focus:border-sky-400 ring-0 ring-transparent focus:ring-0 focus-visible:ring-0 focus-visible:ring-transparent ${bodyTextClass}`,
+  base: `w-full bg-white border border-sky-200 text-slate-900 focus:border-sky-400 ring-0 ring-transparent focus:ring-0 focus-visible:ring-0 focus-visible:ring-transparent ${bodyTextClass}`,
+  content: "rounded-xl border border-sky-200 bg-white shadow-lg text-slate-900",
+  viewport: "p-1.5 scrollbar-sky",
+  item: `px-3 py-2 rounded-md cursor-pointer transition-colors text-slate-700 data-highlighted:bg-sky-400 data-highlighted:text-white hover:bg-sky-400 hover:text-white ${bodyTextClass}`,
+  itemLabel: "truncate",
+  itemDescription: "text-slate-500",
 };
 
 const fieldUi = {

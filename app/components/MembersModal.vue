@@ -10,9 +10,9 @@
     }"
   >
     <template #content>
-      <div class="max-h-[85vh] overflow-y-auto">
+      <div class="scrollbar-sky max-h-[85vh] w-full overflow-y-auto">
         <UCard
-          class="rounded-lg border border-sky-200 bg-white/95"
+          class="w-full rounded-lg border border-sky-200 bg-white/95"
           :ui="{
             body: 'flex flex-col gap-3',
             footer: 'mt-4',
